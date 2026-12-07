@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}History - TrustScan{% endblock %}
+{% block content %}
+<h1>History</h1>
+<p class="sub">Every completed scan, newest first.</p>
+<div class="card" style="padding:6px 0">
+  {% if scans %}
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>Scan</th><th>Device</th><th>Hostname</th><th>System</th><th>Scanned</th><th>Software</th><th>Outdated</th><th></th></tr></thead>
+    <tbody>
+    {% for s in scans %}
+      <tr>
+        <td>{{ '%04d' % s.id }}</td><td>{{ s.ip }}</td><td>{{ s.hostname }}</td><td>{{ s.os }}</td>
+        <td>{{ s.created }}</td><td>{{ s.total }}</td>
+        <td><span class="pill {{ 'c-a' if s.outdated else 'c-t' }}">{{ s.outdated }}</span></td>
+        <td><a href="/results/{{ s.id }}">Open</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty">No scans yet. <a href="/">Start a new scan</a> to see results here.</div>
+  {% endif %}
+</div>
+{% endblock %}

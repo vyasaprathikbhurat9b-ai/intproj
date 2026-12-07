@@ -1,0 +1,9 @@
+{% macro stepper(cur) %}
+<div class="steps" aria-label="Progress">
+{% for n in ["Device", "Authorization", "Scan", "Report"] %}
+  <span class="d {{ 'done' if loop.index0 < cur else ('cur' if loop.index0 == cur else '') }}">{{ '✓' if loop.index0 < cur else loop.index }}</span>
+  <span class="t {{ 'cur' if loop.index0 == cur }}">{{ n }}</span>
+  {% if not loop.last %}<span class="ln"></span>{% endif %}
+{% endfor %}
+</div>
+{% endmacro %}

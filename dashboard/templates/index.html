@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_steps.html" import stepper %}
+{% block title %}New scan - TrustScan{% endblock %}
+{% block content %}
+<h1>New scan</h1>
+<p class="sub">Enter the IP address of a device that is running the TrustScan agent. The owner approves each request on that device.</p>
+{{ stepper(0) }}
+
+<div class="card">
+  <form method="post" action="/check">
+    <label for="ip" class="lbl">IP address</label>
+    <div class="row" style="margin-top:6px">
+      <input type="text" id="ip" name="ip" value="{{ ip or '' }}" placeholder="192.168.1.5" autocomplete="off" required
+             pattern="((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])"
+             title="An IPv4 address such as 192.168.1.5" style="flex:1;min-width:180px">
+      <button type="submit">Check device</button>
+    </div>
+  </form>
+  {% if error %}<div class="note bad" role="alert">{{ error }}</div>
+  {% else %}<div class="note">Enter an IPv4 address, for example 192.168.1.5.</div>{% endif %}
+
+  {% if found %}
+  <div class="row between c-t" style="border-radius:10px;padding:12px 14px;margin-top:12px">
+    <div>
+      <div style="font-weight:600">Agent reachable</div>
+      <div style="font-size:13px">{{ found.hostname }}, {{ found.os }}, {{ found.arch }}</div>
+    </div>
+    <form method="post" action="/pair">
+      <input type="hidden" name="ip" value="{{ ip }}">
+      <button type="submit" class="pri">Request authorization</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="lbl" style="margin-bottom:6px">Testing on one computer?</div>
+<a class="chip" href="/?ip=127.0.0.1">Use 127.0.0.1</a>
+{% endblock %}

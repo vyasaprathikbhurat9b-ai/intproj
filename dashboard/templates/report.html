@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TrustScan report {{ '%04d' % scan.id }}</title>
+  <style>
+    :root { --ink:#1B2430; --muted:#5C6675; --line:#CBD0D8; --accent:#0C447C; --soft:#F2F4F7; --warn:#633806; --warnbg:#FAEEDA; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:#E9ECF0; color:var(--ink); font-family:"Segoe UI", system-ui, Arial, sans-serif; font-size:13px; line-height:1.5; }
+    .bar { max-width:800px; margin:16px auto 0; display:flex; justify-content:space-between; align-items:center; padding:0 4px; }
+    .bar a { color:var(--accent); text-decoration:none; font-size:14px; }
+    .bar .hint { color:var(--muted); font-size:13px; }
+    .page { max-width:800px; margin:12px auto 40px; background:#fff; padding:42px 52px; box-shadow:0 1px 4px rgba(0,0,0,.15); }
+    header { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid var(--ink); padding-bottom:12px; margin-bottom:22px; }
+    h1 { font-size:24px; margin:0; }
+    .meta { text-align:right; color:var(--muted); font-size:12px; }
+    h2 { font-size:15px; margin:26px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--line); color:var(--accent); }
+    table { width:100%; border-collapse:collapse; }
+    .kv td { padding:5px 0; border-bottom:1px solid #E6E9EE; } .kv td:first-child { color:var(--muted); width:30%; }
+    .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+    .kpi { background:var(--soft); border-radius:6px; padding:10px 12px; }
+    .kpi b { display:block; font-size:22px; } .kpi span { color:var(--muted); font-size:12px; }
+    .bars .r { display:flex; align-items:center; gap:10px; margin:5px 0; }
+    .bars .n { width:90px; color:var(--muted); } .bars .t { flex:1; height:10px; background:var(--soft); border-radius:3px; }
+    .bars .f { display:block; height:10px; background:var(--accent); border-radius:3px; } .bars .c { width:36px; text-align:right; }
+    .list th { text-align:left; color:var(--muted); font-weight:600; padding:6px 8px; border-bottom:1px solid var(--ink); }
+    .list td { padding:5px 8px; border-bottom:1px solid #E6E9EE; vertical-align:top; word-break:break-word; }
+    .tag { background:var(--warnbg); color:var(--warn); border-radius:999px; padding:1px 8px; font-size:11px; white-space:nowrap; }
+    .note { color:var(--muted); font-size:12px; margin-top:6px; }
+    footer { margin-top:30px; padding-top:8px; border-top:1px solid var(--line); color:var(--muted); font-size:11px; display:flex; justify-content:space-between; }
+    @page { size: A4; margin: 16mm 14mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 9pt; color: #5C6675; } }
+    @media print {
+      body { background:#fff; } .bar { display:none; }
+      .page { box-shadow:none; margin:0; padding:0; max-width:none; }
+      tr { break-inside:avoid; } h2 { break-after:avoid; }
+    }
+  </style>
+</head>
+<body>
+<div class="bar">
+  <a href="/results/{{ scan.id }}">Back to results</a>
+  <span class="hint">To save as PDF, press Ctrl+P (Cmd+P on Mac) and choose "Save as PDF".</span>
+</div>
+<div class="page">
+  <header>
+    <div><h1>Software inventory report</h1><div style="color:var(--muted)">Installed software assessment</div></div>
+    <div class="meta">Report ID SIR-{{ '%04d' % scan.id }}<br>Scanned {{ scan.created }}</div>
+  </header>
+
+  <h2>1. Device details</h2>
+  <table class="kv">
+    <tr><td>IP address</td><td>{{ scan.ip }}</td></tr>
+    <tr><td>Hostname</td><td>{{ scan.hostname }}</td></tr>
+    <tr><td>Operating system</td><td>{{ scan.os }}, {{ scan.arch }}</td></tr>
+    <tr><td>Authorization</td><td>Approved by the device owner with a one-time code (scan {{ '%04d' % scan.id }})</td></tr>
+  </table>
+
+  <h2>2. Summary</h2>
+  <div class="grid">
+    <div class="kpi"><b>{{ scan.total }}</b><span>Total software</span></div>
+    <div class="kpi"><b>{{ cats | length }}</b><span>Categories</span></div>
+    <div class="kpi"><b>{{ scan.outdated }}</b><span>Outdated</span></div>
+    <div class="kpi"><b>{{ scan.total - scan.outdated }}</b><span>Up to date</span></div>
+  </div>
+
+  <h2>3. Category breakdown</h2>
+  <div class="bars">
+    {% set top = cats[0][1] if cats else 1 %}
+    {% for name, n in cats %}
+    <div class="r"><span class="n">{{ name }}</span><span class="t"><span class="f" style="width:{{ (n / top * 100) | round(0) }}%"></span></span><span class="c">{{ n }}</span></div>
+    {% endfor %}
+  </div>
+
+  <h2>4. Outdated software</h2>
+  {% if outdated %}
+  <table class="list">
+    <thead><tr><th>Name</th><th>Version</th><th>Publisher</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for i in outdated %}
+      <tr><td>{{ i.name }}</td><td>{{ i.version }}</td><td>{{ i.publisher }}</td><td><span class="tag">Update advised</span></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="note">Items are compared with the minimum versions in dashboard/baseline.py.</div>
+  {% else %}
+  <div class="note">No items fall below the minimum versions in the baseline.</div>
+  {% endif %}
+
+  <h2>Appendix A. Full inventory ({{ items | length }} items)</h2>
+  <table class="list">
+    <thead><tr><th>Name</th><th>Version</th><th>Publisher</th><th>Category</th></tr></thead>
+    <tbody>
+    {% for i in items %}
+      <tr><td>{{ i.name }}</td><td>{{ i.version }}</td><td>{{ i.publisher }}</td><td>{{ i.category }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <footer><span>Generated by TrustScan. Confidential.</span><span>SIR-{{ '%04d' % scan.id }}</span></footer>
+</div>
+</body>
+</html>

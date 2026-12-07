@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Audit log - TrustScan{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+<p class="sub">Every pairing attempt and how it ended.</p>
+
+<div class="kpis">
+  <div class="kpi c-b"><div class="v">{{ total }}</div><div class="l">Attempts</div></div>
+  <div class="kpi c-t"><div class="v">{{ approved }}</div><div class="l">Approved</div></div>
+  <div class="kpi c-r"><div class="v">{{ denied_locked }}</div><div class="l">Denied or locked</div></div>
+  <div class="kpi c-a"><div class="v">{{ expired }}</div><div class="l">Expired</div></div>
+</div>
+
+<div class="row" style="margin-bottom:12px">
+  {% for name in ['All', 'Approved', 'Denied', 'Expired', 'Locked'] %}
+    <a class="chip {{ 'on' if result == name }}" href="{{ url_for('audit', result=name) }}">{{ name }}</a>
+  {% endfor %}
+</div>
+
+<div class="card" style="padding:6px 0">
+  {% if rows %}
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>Time</th><th>Device</th><th>Event</th><th>Result</th><th>Scan</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      {% set cls = {'Approved': 'c-t', 'Denied': 'c-r', 'Locked': 'c-r', 'Expired': 'c-a'}.get(r.result, 'c-gr') %}
+      <tr>
+        <td>{{ r.ts }}</td><td>{{ r.ip }}</td><td>{{ r.event }}</td>
+        <td><span class="pill {{ cls }}">{{ r.result }}</span></td>
+        <td>{% if r.session %}<a href="/results/{{ r.session | int }}">{{ r.session }}</a>{% else %}None{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty">{% if total %}Nothing with this result yet.{% else %}Nothing logged yet. Pairing attempts appear here after your first scan.{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}

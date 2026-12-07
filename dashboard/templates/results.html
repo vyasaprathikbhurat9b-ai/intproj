@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Scan {{ '%04d' % scan.id }} - TrustScan{% endblock %}
+{% macro th(col, label) %}
+  <th><a class="sortlink" href="{{ u(sort=col, dir=('desc' if sort == col and not desc else 'asc'), page=None) }}">{{ label }}{% if sort == col %} {{ '▼' if desc else '▲' }}{% endif %}</a></th>
+{% endmacro %}
+{% block content %}
+<div class="row between" style="margin-bottom:18px;align-items:flex-start">
+  <div>
+    <h1>{{ scan.ip }}</h1>
+    <p class="sub" style="margin:0">{{ scan.hostname }}, {{ scan.os }}, {{ scan.arch }}. Scanned {{ scan.created }}.</p>
+  </div>
+  <div class="row">
+    <span class="pill c-t">Authorized, scan {{ '%04d' % scan.id }}</span>
+    <a class="btn" href="/export/{{ scan.id }}.csv">Export CSV</a>
+    <a class="btn pri" href="/report/{{ scan.id }}" target="_blank" rel="noopener">Open report</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi c-b"><div class="v">{{ scan.total }}</div><div class="l">Total software</div></div>
+  <div class="kpi c-p"><div class="v">{{ cats | length }}</div><div class="l">Categories</div></div>
+  <div class="kpi c-a"><div class="v">{{ scan.outdated }}</div><div class="l">Outdated</div></div>
+  <div class="kpi c-t"><div class="v">{{ scan.total - scan.outdated }}</div><div class="l">Up to date</div></div>
+</div>
+
+<div class="card dcard {{ 'filtered' if cat }}">
+  <div class="row" style="gap:32px">
+    <div class="donut-wrap">
+      <svg width="170" height="170" viewBox="0 0 170 170" role="img" aria-label="Software by category">
+        <g transform="rotate(-90 85 85)">
+        {% for s in donut %}
+          <a href="{{ u(cat=(None if cat == s.name else s.name), page=None) }}">
+            <circle class="seg s-{{ s.hue }} {{ 'sel' if cat == s.name }}" cx="85" cy="85" r="62" fill="none" stroke-width="20"
+                    stroke-dasharray="{{ s.dash }} {{ s.gap }}" stroke-dashoffset="{{ s.offset }}" stroke="var(--{{ s.hue }}-s)">
+              <title>{{ s.name }}: {{ s.count }}</title>
+            </circle>
+          </a>
+        {% endfor %}
+        </g>
+      </svg>
+      <div class="in"><div class="n">{{ counts[cat] if cat in counts else scan.total }}</div><div class="lbl">{{ cat or 'Total' }}</div></div>
+    </div>
+    <div style="flex:1;min-width:220px">
+      {% for s in donut %}
+        <a class="lg lg-{{ s.hue }} {{ 'on' if cat == s.name }}" href="{{ u(cat=(None if cat == s.name else s.name), page=None) }}">
+          <span class="sw" style="background:var(--{{ s.hue }}-s)"></span><span class="nm">{{ s.name }}</span><b>{{ s.count }}</b>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card" style="padding:14px 0 6px">
+  <div class="row" style="padding:0 18px 10px;gap:8px">
+    <form method="get" class="row" style="gap:8px">
+      {% if cat %}<input type="hidden" name="cat" value="{{ cat }}">{% endif %}
+      {% if only_out %}<input type="hidden" name="outdated" value="1">{% endif %}
+      <input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ 'desc' if desc else 'asc' }}">
+      <input type="search" name="q" value="{{ q }}" placeholder="Search software" aria-label="Search software" style="width:220px">
+      <button type="submit">Search</button>
+    </form>
+    {% if q %}<a href="{{ u(q=None, page=None) }}">Clear search</a>{% endif %}
+  </div>
+  <div class="row" style="padding:0 18px 12px;gap:6px">
+    <a class="chip {{ 'on' if not cat }}" href="{{ u(cat=None, page=None) }}">All</a>
+    {% for name, n in cats %}
+      <a class="chip {{ 'on' if cat == name }}" href="{{ u(cat=name, page=None) }}">{{ name }}</a>
+    {% endfor %}
+    <a class="chip {{ 'on' if only_out }}" href="{{ u(outdated=(None if only_out else '1'), page=None) }}">Outdated only</a>
+  </div>
+
+  {% if rows %}
+  <div class="scroll">
+    <table class="tbl">
+      <thead><tr>
+        {{ th('name', 'Name') }}{{ th('version', 'Version') }}{{ th('publisher', 'Publisher') }}{{ th('category', 'Category') }}{{ th('outdated', 'Status') }}
+      </tr></thead>
+      <tbody>
+      {% for i in rows %}
+        <tr>
+          <td title="{{ i.name }}">{{ i.name }}</td><td title="{{ i.version }}">{{ i.version }}</td><td title="{{ i.publisher }}">{{ i.publisher }}</td>
+          <td><span class="pill c-{{ hue(i.category) }}">{{ i.category }}</span></td>
+          <td>{% if i.outdated %}<span class="pill c-a">Outdated</span>{% else %}<span class="pill c-t">Up to date</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">No software matches this filter. <a href="{{ u(cat=None, q=None, outdated=None, page=None) }}">Clear filters</a></div>
+  {% endif %}
+
+  <div class="row between" style="padding:12px 18px">
+    <span class="lbl">Showing {{ first }} to {{ last }} of {{ total_rows }}</span>
+    <span class="row">
+      {% if page_no > 1 %}<a class="btn" href="{{ u(page=page_no - 1) }}">Previous</a>{% endif %}
+      {% if page_no < pages %}<a class="btn" href="{{ u(page=page_no + 1) }}">Next</a>{% endif %}
+    </span>
+  </div>
+</div>
+{% endblock %}

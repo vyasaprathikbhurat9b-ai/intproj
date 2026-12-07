@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_steps.html" import stepper %}
+{% block title %}Authorization - TrustScan{% endblock %}
+{% block head %}{% if state == 'pending' %}<meta http-equiv="refresh" content="2">{% endif %}{% endblock %}
+{% block content %}
+<h1>New scan</h1>
+<p class="sub">Approve the request on {{ ip }}, then enter the 6-digit code shown on that screen.</p>
+{{ stepper(1) }}
+
+<div class="card center" style="padding:26px 20px">
+  <h2 style="font-size:18px;margin:0 0 14px">Device authorization</h2>
+
+  {% if state == 'pending' %}
+    <div class="note warn" role="status" style="margin:0 0 10px">Waiting for the device owner to approve. This page updates by itself.</div>
+    <span class="pill c-a">Owner has {{ seconds }} s to respond</span>
+    <div class="row" style="justify-content:center;margin-top:18px"><a class="btn" href="/">Cancel</a></div>
+
+  {% elif state == 'approved' %}
+    <form method="post" action="{{ url_for('verify', rid=rid) }}">
+      <input class="codebox" type="text" name="code" inputmode="numeric" autocomplete="one-time-code"
+             maxlength="6" pattern="[0-9]{6}" required autofocus placeholder="000000" aria-label="6-digit code"
+             title="Six digits">
+      <div class="note {{ 'bad' if err else 'ok' }}" role="status" style="margin:12px 0 8px">
+        {% if err == 'wrong' %}Incorrect code. {{ attempts }} {{ 'attempt' if attempts == 1 else 'attempts' }} left.
+        {% elif err == 'format' %}Enter all 6 digits.
+        {% else %}Approved. Enter the code from the device.{% endif %}
+      </div>
+      <div class="row" style="justify-content:center;gap:12px;margin-bottom:10px">
+        <span class="pill c-a">Code expires in about {{ seconds // 60 }}:{{ '%02d' % (seconds % 60) }}</span>
+        <span class="pill c-p">{{ attempts }} {{ 'attempt' if attempts == 1 else 'attempts' }} left</span>
+      </div>
+      <div class="timebar" aria-hidden="true"><span style="animation-duration: {{ seconds }}s"></span></div>
+      <div class="row" style="justify-content:center;margin-top:16px">
+        <a class="btn" href="/">Cancel</a>
+        <button type="submit" class="pri">Verify code</button>
+      </div>
+    </form>
+
+  {% else %}
+    <div class="note {{ 'warn' if state == 'expired' else 'bad' }}" role="alert" style="margin:0 0 14px">
+      {% if state == 'denied' %}The device owner denied the request.
+      {% elif state == 'expired' %}The request expired. Start a new one.
+      {% elif state == 'locked' %}Too many wrong codes. This address is blocked for 5 minutes.
+      {% elif state == 'error' %}Lost contact with the device.
+      {% else %}This request has already been used. Start a new one.{% endif %}
+    </div>
+    <a class="btn pri" href="/?ip={{ ip }}">Start over</a>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_steps.html" import stepper %}
+{% block title %}Scanning - TrustScan{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="1;url={{ url_for('scan', rid=rid) }}">{% endblock %}
+{% block content %}
+<h1>New scan</h1>
+<p class="sub">Session authorized. Reading installed software.</p>
+{{ stepper(2) }}
+
+<div class="card">
+  <h2 style="font-size:18px;margin:0 0 16px">Scanning {{ ip }}</h2>
+  <div class="row" style="gap:28px;align-items:center">
+    <svg width="150" height="150" viewBox="0 0 150 150" role="img" aria-label="Scan in progress">
+      <circle cx="75" cy="75" r="62" fill="none" stroke-width="10" stroke="var(--hover)"></circle>
+      <circle class="arc" cx="75" cy="75" r="62" fill="none" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="140 250" stroke="var(--b-s)"></circle>
+    </svg>
+    <div class="feed" style="flex:1;min-width:230px">
+      <div class="lbl" style="margin-bottom:4px">Activity</div>
+      <div class="fi step" style="animation-delay:.1s"><i style="background:var(--b-s)"></i><span>Session authorized</span></div>
+      <div class="fi step" style="animation-delay:.4s"><i style="background:var(--p-s)"></i><span>Reading installed software</span></div>
+      <div class="fi step" style="animation-delay:.7s"><i style="background:var(--co-s)"></i><span>Sorting into categories</span></div>
+      <div class="fi step" style="animation-delay:1s"><i style="background:var(--a-s)"></i><span>Checking versions against the baseline</span></div>
+      <div class="fi step" style="animation-delay:1.3s"><i style="background:var(--g-s)"></i><span>Saving the scan</span></div>
+    </div>
+  </div>
+  <div class="note" style="margin-top:14px">This page moves on by itself when the scan finishes.
+    <a href="{{ url_for('scan', rid=rid) }}">Continue now</a></div>
+</div>
+{% endblock %}
